@@ -1693,11 +1693,11 @@ applyColor();render();initSB();
 function vEditContact(id){const o=S.orders.find(x=>x.id==id);if(!o)return;vOpen('編輯訂單資料',`<div class="grp" style="padding:4px 14px">${[['note','暱稱'],['link','社群'],['email','Email']].map(([k,n])=>vr(n,`<input id="vec_${k}" style="width:100%;min-width:0;text-align:right" type="text" value="${esc(o[k]||'')}">`)).join('')}${vr('取貨方式',`<select id="vec_mode"><option value="onsite" ${oMode(o)==='onsite'?'selected':''}>現場</option><option value="ship" ${oMode(o)==='ship'?'selected':''}>通販</option></select>`)}</div><div class="row" style="gap:10px;margin-top:12px"><button class="btn o" style="flex:1" onclick="detail(${id})">取消</button><button class="btn" style="flex:1" onclick="vSaveContact(${id})">儲存</button></div>`)}
 function vSaveContact(id){const o=S.orders.find(x=>x.id==id);if(!o)return;const mode=$('#vec_mode').value;if(mode!==oMode(o)&&o.status!=='已取消'&&!FLOW[mode].includes(o.status)){toast('目前訂單狀態不適用此取貨方式，請先調整狀態');return}for(const k of ['note','link','email'])o[k]=$('#vec_'+k).value.trim();o.mode=mode;save();qou(id);r1();detail(id);toast('已更新訂單資料')}
 </script><style>
-.vhead>button.vright{grid-column:3;justify-self:end}
+#md .vhead>button.vright{grid-column:3;grid-row:1;justify-self:end}
 #md .vbody .vcostrow .in{padding:4px 10px;min-height:0;gap:8px}
 #md .vcostrow input{height:36px;min-height:0;padding:4px 8px;margin:0}
 #md .vcostrow{margin-bottom:8px}
-#md .vsupply>.vrow{min-height:56px;padding-top:12px;padding-bottom:12px}
+#md .vbody .grp.vsupply > .li.vrow{box-sizing:border-box;min-height:76px;padding:20px 0;align-items:center;height:auto}
 #p1 .ph>div:first-child{flex:1 1 auto!important;min-width:0}
 #p1 .ph>div:last-child{flex:0 1 auto!important;max-width:42%;min-width:0}
 #p1 .ph>div:last-child .evb{width:auto;max-width:100%;white-space:nowrap}
