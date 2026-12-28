@@ -422,7 +422,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x
 #md_m.vfloat{padding:12px}#md_m.vfloat #md{max-width:100%;min-width:0;overflow-x:hidden}#md_m.vfloat .sbody{overflow-x:hidden;overflow-wrap:anywhere}
 .vrow{min-width:0}.vrow> *{min-width:0}.vrow> :last-child{max-width:65%;white-space:normal;overflow-wrap:anywhere}
 }
-</style></head><body>
+</style><style>#md_m.vfloat #md .vhead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;padding:0 0 16px;gap:4px}#md .vhead>b{grid-column:2;grid-row:1;text-align:center;font-size:17px}#md .vhead>button{grid-column:1;grid-row:1;justify-self:start;white-space:nowrap}#md_m.vfloat #md{padding:16px}#md .vbody{display:flex;flex-direction:column;gap:16px;padding:0 0 4px}#md .vbody>.grp,#md .vbody>.sec{margin:0}#md .vbody>.grp:empty{display:none}#md .vbody>.btn{width:100%;flex-shrink:0}#md .vbody>.grp>input,#md .vbody>.grp>select{margin:8px 0}#md .vbody .vcostrow .in{display:flex;align-items:center;gap:12px}#md .vcostrow input{min-width:0;width:60%;background:transparent}#md .vcostrow input[type=number]{width:40%;text-align:right}#md .vcostrow:last-child{margin-bottom:0}#md .vbody>.grp:has(>.vrow):not(:has(>.vrow~.vrow)){min-height:44px}#costbox>.sub{margin:0!important;padding:13px 0!important}</style></head><body>
 <div id="app">
 <div class="page on" id="p0"></div>
 <div class="page" id="p1"></div>
@@ -1477,7 +1477,7 @@ const m2=n=>Math.round(n*100)/100;
 function soldOfP(pid){let q=0,r=0,g=0;S.orders.forEach(o=>{if(o.status=='已取消')return;(o.items||[]).forEach(i=>{if(i.pid!=pid)return;if(i.gift)g+=i.qty;else{q+=i.qty;r+=i.price*i.qty}})});return{q,r,g}}
 function costInner(e){
  const pq=cn(e.pq),dq=cn(e.dq)||0,tc=cn(e.tc),price=cn(e.price)||0,row=(l,v,c)=>`<div class="li"><span class="sub" style="margin:0">${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
- if(tc==null&&pq==null){return e.cost!==''&&e.cost!=null?row('目前使用的成本單價','$'+m2(+e.cost))+'<div class="sub" style="margin:2px 16px 12px">這是舊的成本單價。填入上面三項後，會改用自動計算的結果。</div>':'<div class="sub" style="margin:2px 16px 12px">填入印製數量、瑕疵數量與總成本金額，會自動計算成本單價、回本數量與利潤。</div>'}
+ if(tc==null&&pq==null){return e.cost!==''&&e.cost!=null?row('目前使用的成本單價','$'+m2(+e.cost))+'<div class="sub" style="margin:0;padding:13px 0">這是舊的成本單價。填入上面三項後，會改用自動計算的結果。</div>':'<div class="sub" style="margin:0;padding:13px 0">填入印製數量、瑕疵數量與總成本金額，會自動計算成本單價、回本數量與利潤。</div>'}
  const sell=pq!=null?pq-dq:null,bad=sell!=null&&sell<=0,sold=e.id?soldOfP(e.id):{q:0,r:0,g:0};let h='';
  if(sell!=null)h+=row('可售數量',bad?'瑕疵數量需小於印製數量':sell+' 件',bad?'var(--red)':'');
  if(tc!=null&&sell>0){const u=tc/sell;h+=row('成本單價','$'+m2(u))}
@@ -1624,18 +1624,25 @@ WQ.addEventListener?WQ.addEventListener('change',()=>render()):WQ.addListener(()
 /* Extended order and fulfilment tools */
 const vDone=o=>o.status==='完成'||o.status==='已取貨'||o.status==='已完成';
 const vSource=o=>o.source|| (o.type==='sale'?'場次現售':'事前預購');
-const vExpenses=ev=>S.events.filter(e=>ev==='all'||e.id==ev).reduce((a,e)=>a+(+e.booth||0)+(+e.transport||0)+(+e.other||0),0);
+const vCostItems=e=>Array.isArray(e.expenses)?e.expenses:[['booth','攤位費用'],['transport','交通費用'],['other','其他費用']].filter(([k])=>Number(e[k])>0).map(([k,name])=>({name,amount:Number(e[k])}));
+const vExpenses=ev=>S.events.filter(e=>ev==='all'||e.id==ev).reduce((a,e)=>a+vCostItems(e).reduce((n,f)=>n+(Number(f.amount)||0),0),0);
 const vr=(a,b)=>`<div class="li vrow"><span>${a}</span><b>${b}</b></div>`;
-const vHead=t=>`<div class="sh row"><button class="p2" onclick="closeM()">返回</button><b>${t}</b><span></span></div>`;
-const vOpen=(t,h)=>{TALL=1;openM(vHead(t)+`<div class="sbody">${h}</div>`);$('#md_m').classList.add('vfloat')};
+const vHead=t=>`<div class="sh vhead">${t==='備貨統計'?'':`<button class="p2" onclick="${['匯入紀錄','銷售報表','場次成本','手動新增訂單','匯入賣貨便訂單'].includes(t)?'vMenu()':'closeM()'}">${['匯入紀錄','銷售報表','場次成本','手動新增訂單','匯入賣貨便訂單'].includes(t)?'上一頁':'返回'}</button>`}<b>${t}</b></div>`;
+const vOpen=(t,h)=>{TALL=1;openM(vHead(t)+`<div class="sbody vbody">${h}</div>`);$('#md_m').classList.add('vfloat')};
 const vEvOpts=ev=>S.events.map(e=>`<option value="${e.id}" ${e.id==ev?'selected':''}>${esc(e.name)}</option>`).join('');
 const vParts=i=>((P(i.pid)||{}).combo||[{pid:i.pid,q:1}]).map(c=>({pid:c.pid,q:c.q*i.qty}));
 const vNeed=(pid,ev,exclude)=>S.orders.filter(o=>o.deferred&&!vDone(o)&&o.status!=='已取消'&&o.ev==ev&&o.id!==exclude).flatMap(o=>o.items.flatMap(vParts)).filter(c=>c.pid==pid).reduce((a,c)=>a+c.q,0);
 const vStock=(pid,ev)=>Math.max(0,Number(sk(P(pid)||{},ev))||0);
 function vTransition(o,s){const before=vDone(o),after=vDone({status:s});if(before===after)return true;const need={};o.items.flatMap(vParts).forEach(c=>need[c.pid]=(need[c.pid]||0)+c.q);if(after&&Object.keys(need).some(k=>vStock(k,o.ev)<need[k])){toast('現貨不足，請先入庫');return false}Object.keys(need).forEach(k=>{const p=P(k);if(p){p.evs=p.evs||{};p.evs[o.ev]=vStock(k,o.ev)+(after?-1:1)*need[k]}});return true}
 function vMenu(){vOpen('新增訂單',`<div class="grp">${vr('手動新增訂單','<button class="p2" onclick="vManual()">開啟</button>')}${vr('匯入賣貨便訂單','<label class="p2">選擇檔案<input type="file" accept=".xlsx,.xls" hidden onchange="vRead(this.files[0])"></label>')}${vr('匯入紀錄','<button class="p2" onclick="vHistory()">查看</button>')}${vr('銷售報表','<button class="p2" onclick="vReport()">查看</button>')}${vr('場次成本','<button class="p2" onclick="vCosts()">編輯</button>')}</div>`)}
-function vCosts(ev=S.cur){const e=S.events.find(x=>x.id==ev);vOpen('場次成本',`<select onchange="vCosts(this.value)">${vEvOpts(ev)}</select><div class="grp">${[['booth','攤位費用'],['transport','交通費用'],['other','其他費用']].map(([k,n])=>vr(n,`<input type="number" min="0" style="width:100px" id="v_${k}" value="${+e[k]||0}">`)).join('')}</div><button class="btn" onclick="vCostSave(${e.id})">儲存</button>`)}
-function vCostSave(id){const e=S.events.find(x=>x.id==id);['booth','transport','other'].forEach(k=>e[k]=Math.max(0,+$('#v_'+k).value||0));save();closeM();render()}
+let vCostDraft=[],vCostEv=null;
+function vCosts(ev=S.cur){const e=S.events.find(x=>x.id==ev);if(!e)return;vCostEv=e.id;vCostDraft=vCostItems(e).map(f=>({name:f.name,amount:String(f.amount)}));vOpen('場次成本',`<select onchange="vCostSwitch(this)">${vEvOpts(ev)}</select><div id="vCostRows"></div><button class="btn o" onclick="vCostAdd()">＋ 新增自訂費用</button><div class="grp">${vr('場次總成本','<span id="vCostTotal"></span>')}</div><button class="btn" onclick="vCostSave()">儲存</button>`);vCostRender()}
+function vCostSwitch(el){const next=el.value,e=S.events.find(x=>x.id==vCostEv),original=vCostItems(e).map(f=>({name:f.name,amount:String(f.amount)}));if(JSON.stringify(original)!==JSON.stringify(vCostDraft)&&!confirm('尚未儲存費用變更，確定切換場次？')){el.value=vCostEv;return}vCosts(next)}
+function vCostRender(){const el=$('#vCostRows');el.innerHTML=vCostDraft.map((f,i)=>`<div class="sw vcostrow"><button class="del" onclick="vCostRemove(${i})">刪除</button><div class="in"><input aria-label="費用名稱" placeholder="費用名稱" value="${esc(f.name)}" oninput="vCostDraft[${i}].name=this.value"><input aria-label="費用金額" type="number" min="0" step="any" inputmode="decimal" placeholder="金額" value="${esc(f.amount)}" oninput="vCostDraft[${i}].amount=this.value;vCostTotal()"></div></div>`).join('')||'<div class="empty">尚未新增費用</div>';swipe('#vCostRows ');vCostTotal()}
+function vCostTotal(){$('#vCostTotal').textContent='$'+m2(vCostDraft.reduce((n,f)=>n+(Number(f.amount)||0),0))}
+function vCostAdd(){vCostDraft.push({name:'',amount:''});vCostRender();$('#vCostRows').lastElementChild.querySelector('input').focus()}
+function vCostRemove(i){vCostDraft.splice(i,1);vCostRender()}
+function vCostSave(){const e=S.events.find(x=>x.id==vCostEv);if(!e)return;if(vCostDraft.some(f=>!f.name.trim()||f.amount.trim()===''||!Number.isFinite(Number(f.amount))||Number(f.amount)<0))return toast('請填寫費用名稱及有效金額');e.expenses=vCostDraft.map(f=>({name:f.name.trim(),amount:Number(f.amount)}));delete e.booth;delete e.transport;delete e.other;save();closeM();render();toast('已儲存場次成本')}
 function vProduct(e){if(!e.id)return '';const n=vNeed(e.id,S.cur),st=vStock(e.id,S.cur);return `<div class="sec">庫存與備貨</div><div class="grp">${vr('現有未分配庫存',st+' 件')}${vr('新增預購未交付需求',n+' 件')}${vr('可用庫存',Math.max(0,st-n)+' 件')}${vr('待補貨缺口',Math.max(0,n-st)+' 件')}${vr('追加印製入庫',`<button class="p2" onclick="vRestock(${e.id})">新增</button>`)}</div>`}
 function vRestock(id){const p=P(id);vOpen('追加印製入庫',`<div class="grp">${vr('印製數量','<input id="vpq" type="number" min="1" style="width:90px">')}${vr('瑕疵數量','<input id="vdq" type="number" min="0" value="0" style="width:90px">')}${vr('印製成本','<input id="vtc" type="number" min="0" style="width:90px">')}</div><button class="btn" onclick="vRestockSave(${id})">確認入庫</button>`)}
 function vRestockSave(id){const p=P(id),q=+$('#vpq').value,d=+$('#vdq').value,c=+$('#vtc').value;if(!Number.isInteger(q)||!Number.isInteger(d)||q<=d||d<0||c<0||!$('#vtc').value)return toast('請確認數量及成本');p.pq=(+p.pq||0)+q;p.dq=(+p.dq||0)+d;p.tc=(+p.tc||0)+c;p.cost=m2(p.tc/(p.pq-p.dq));p.evs[S.cur]=vStock(id,S.cur)+q-d;save();closeM();render()}
