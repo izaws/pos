@@ -1641,7 +1641,26 @@ function vCostAmount(f,ev){return f.basis?(Number(f.qty)>0?(Number(f.amount)||0)
 const vExpenses=ev=>S.events.filter(e=>ev==='all'||e.id==ev).reduce((a,e)=>a+vCostItems(e).reduce((n,f)=>n+vCostAmount(f,e.id),0),0);
 const vr=(a,b)=>`<div class="li vrow"><span>${a}</span><b>${b}</b></div>`;
 const vHead=t=>`<div class="sh vhead">${t==='備貨統計'?'':`<button class="p2" onclick="${['匯入紀錄','銷售報表','場次成本','手動新增訂單','匯入賣貨便訂單'].includes(t)?'vMenu()':'closeM()'}">${['匯入紀錄','銷售報表','場次成本','手動新增訂單','匯入賣貨便訂單'].includes(t)?'上一頁':'返回'}</button>`}<b>${t}</b>${t==='場次成本'?'<button class="p2 vright" onclick="vFreightPick()">匯入運費</button>':''}</div>`;
-const vOpen=(t,h)=>{TALL=1;openM(vHead(t)+`<div class="sbody vbody">${h}</div>`);$('#md_m').classList.add('vfloat')};
+const vOpen=(t,h)=>{TALL=1;openM(vHead(t)+`<div class="sbody vbody">${h}</div>`);$('#md_m').classList.add('vfloat');vEnhanceMenus()};
+
+let vActiveMenu=null;
+function vCloseMenu(){if(!vActiveMenu)return;const {menu,btn}=vActiveMenu;menu.remove();btn.setAttribute('aria-expanded','false');vActiveMenu=null}
+function vEnhanceMenus(){vCloseMenu();document.querySelectorAll('#md select.vreportselect,#md select.vimap,#md select#vie').forEach(sel=>{
+ const wrap=document.createElement('span');wrap.className='vselectwrap'+(sel.classList.contains('vimap')?' vselectwide':'');
+ sel.before(wrap);wrap.append(sel);sel.hidden=true;sel.style.setProperty('display','none','important');
+ const btn=document.createElement('button');btn.type='button';btn.className='evb vselectbtn'+(sel.classList.contains('vreportselect')?' vselectreport':'');btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+ const label=document.createElement('span');btn.append(label);btn.insertAdjacentHTML('beforeend',I.tri);wrap.append(btn);
+ const sync=()=>{label.textContent=sel.selectedOptions[0]?.textContent||'';btn.disabled=sel.disabled};sync();sel.addEventListener('change',sync);
+ btn.addEventListener('click',ev=>{ev.stopPropagation();if(vActiveMenu?.btn===btn){vCloseMenu();return}vCloseMenu();
+ const menu=document.createElement('div');menu.className='dm on vselectmenu';menu.setAttribute('role','listbox');const cap=document.createElement('div');cap.className='cap0';cap.textContent=sel.classList.contains('vimap')?'選擇商品':sel.id==='vie'?'匯入場次':sel.closest('.vrow')?.firstElementChild?.textContent||'選擇';menu.append(cap);
+ Array.from(sel.options).forEach((opt,i)=>{const item=document.createElement('button');item.type='button';item.className='mi';item.setAttribute('role','option');item.setAttribute('aria-selected',String(opt.selected));item.disabled=opt.disabled;const txt=document.createElement('span');txt.textContent=opt.textContent;item.append(txt);if(opt.selected)item.insertAdjacentHTML('beforeend',`<span class="ck">${I.check}</span>`);item.onclick=e=>{e.stopPropagation();sel.selectedIndex=i;vCloseMenu();sync();btn.focus();sel.dispatchEvent(new Event('change',{bubbles:true}))};menu.append(item)});
+ document.body.append(menu);vActiveMenu={menu,btn};btn.setAttribute('aria-expanded','true');const r=btn.getBoundingClientRect(),w=Math.min(Math.max(220,r.width),window.innerWidth-24),below=window.innerHeight-r.bottom-8,above=r.top-8;menu.style.width=w+'px';menu.style.left=Math.max(12,Math.min(r.right-w,window.innerWidth-w-12))+'px';menu.style.maxHeight=Math.max(60,Math.min(360,Math.max(below,above)))+'px';if(below<Math.min(menu.scrollHeight,360)&&above>below){menu.style.top='auto';menu.style.bottom=(window.innerHeight-r.top+5)+'px'}else menu.style.top=(r.bottom+5)+'px';menu.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+ });
+})}
+document.addEventListener('click',e=>{if(vActiveMenu&&!vActiveMenu.menu.contains(e.target)&&!vActiveMenu.btn.contains(e.target))vCloseMenu()});
+document.addEventListener('keydown',e=>{if(!vActiveMenu)return;if(e.key==='Escape'){e.preventDefault();const b=vActiveMenu.btn;vCloseMenu();b.focus()}else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const a=[...vActiveMenu.menu.querySelectorAll('button:not(:disabled)')],i=a.indexOf(document.activeElement);a[Math.max(0,Math.min(a.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus()}});
+document.addEventListener('scroll',e=>{if(vActiveMenu&&!vActiveMenu.menu.contains(e.target))vCloseMenu()},true);window.addEventListener('resize',vCloseMenu);
+
 const vEvOpts=ev=>S.events.map(e=>`<option value="${e.id}" ${e.id==ev?'selected':''}>${esc(e.name)}</option>`).join('');
 const vParts=i=>((P(i.pid)||{}).combo||[{pid:i.pid,q:1}]).map(c=>({pid:c.pid,q:c.q*i.qty}));
 const vNeed=(pid,ev,exclude)=>S.orders.filter(o=>o.deferred&&!vDone(o)&&o.status!=='已取消'&&o.ev==ev&&o.id!==exclude).flatMap(o=>o.items.flatMap(vParts)).filter(c=>c.pid==pid).reduce((a,c)=>a+c.q,0);
@@ -1729,6 +1748,8 @@ function vSaveContact(id){const o=S.orders.find(x=>x.id==id);if(!o)return;const 
 #md .vfrrow{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:44px}
 #md .vfrrow input{width:18px;height:18px;margin:0;min-height:0}
 #md .vfreight .li>input[type=number]{width:100px;min-width:0;text-align:right}
+</style><style>
+#md .vselectwrap{display:inline-flex;max-width:100%;min-width:0;vertical-align:middle}#md .vselectwide{width:100%}#md .vselectwide .vselectbtn{width:100%;justify-content:space-between}#md .vselectbtn{max-width:100%;min-width:0;cursor:pointer}#md .vselectreport{font-size:inherit;font-weight:400}#md .vrow:has(.vselectreport)>b{font-size:inherit;font-weight:400;max-width:70%}.vselectmenu.dm{position:fixed;z-index:2147483000;right:auto;min-width:0;max-width:none;overflow:auto;overscroll-behavior:contain;text-align:left}.vselectmenu.dm .mi{width:100%;border:0;background:#fff;color:var(--tx);text-align:left;font-weight:400;white-space:normal;line-height:1.45}.vselectmenu.dm .mi>span:first-child{min-width:0;overflow-wrap:anywhere}.vselectmenu.dm .mi .ck{flex:none}.vselectmenu.dm .mi:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 </style></body></html>
 
 
